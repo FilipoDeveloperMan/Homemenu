@@ -27,4 +27,7 @@ Important sidenote:
   ``` 
   git clone https://github.com/FilipoDeveloperMan/Homemenu.git 
   cd Homemenu 
-  ./install.sh ```
+  ./install.sh 
+  ```
+## DISCLAIMER
+  This program was created using generative AI.
