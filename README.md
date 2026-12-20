@@ -19,3 +19,8 @@ Important sidenote:
 
 
   *4dsystem's 4DPi-24-HAT screen https://resources.4dsystems.com.au/datasheets/4dpi/4DPi-24-HAT/
+  
+
+# Instalation
+  To install just copy this repository and run the install script. It should install all needed dependencies.
+  `git clone | cd Homemenu | ./install.sh`
