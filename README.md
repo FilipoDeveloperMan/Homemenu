@@ -19,6 +19,7 @@ Features:
   - Document viewer which can show slides on external displays trough the HDMI port on the pi
   - Themes
   - And more stuff i probably forgot to mention
+Images of the homemenu can be found in this repository.
 
 ## Important sidenotes:
   The application is optimized for running on a raspberry pi 3 A+ with 512mb ram running 4dsystem's 4DPi-24-HAT screen which has extra additional buttons which are used to open the home menu, and bring up the on screen keyboard.
