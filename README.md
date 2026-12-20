@@ -24,4 +24,6 @@ Important sidenote:
 # Instalation
   To install just copy this repository and run the install script.
   
-  ` git clone https://github.com/FilipoDeveloperMan/Homemenu.git | cd Homemenu | ./install.sh `
+  ` git clone https://github.com/FilipoDeveloperMan/Homemenu.git 
+  cd Homemenu 
+  ./install.sh `
