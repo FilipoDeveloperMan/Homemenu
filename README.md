@@ -1,4 +1,4 @@
-A fairly capable homemenu application written in python. It's designed to provide a capable interface for small displays (240x320). 
+## A fairly capable homemenu application written in python. It's designed to provide a capable interface for small displays (240x320). 
 
 Features: 
   - Simple large icons for applications
@@ -23,4 +23,5 @@ Important sidenote:
 
 # Instalation
   To install just copy this repository and run the install script. It should install all needed dependencies.
-  `git clone | cd Homemenu | ./install.sh`
+  
+  ` git clone https://github.com/FilipoDeveloperMan/Homemenu.git | cd Homemenu | ./install.sh `
