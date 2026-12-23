@@ -21,7 +21,8 @@ HomeMenu - a Nintendo-3DS-style touch launcher for the 4DPi-24-HAT.
   keeps playing while you use other apps (a note shows in the status bar).
   Needs mpv; cover art from JPEG pictures needs Pillow (python3-pil).
   Songs without a cover get one online (Settings > Music): Apple Music, Deezer,
-  MusicBrainz / Cover Art Archive, and Spotify with your own free API key.
+  MusicBrainz / Cover Art Archive, YouTube video thumbnails, and Spotify with
+  your own free API key.
 * External apps (Terminal, Files, Browser...) are started as separate
   programs. While one runs, the menu steps aside and a small red HOME button
   floats in the bottom-right corner; tap it to close that app and come back.
@@ -1803,11 +1804,12 @@ def eject_drive(mount):
 
 
 # -- online cover art: Apple Music (iTunes Search API), Deezer, MusicBrainz +
-#    Cover Art Archive, and Spotify (needs your own free API key). Covers are
-#    cached in ~/.cache/homemenu/covers; "not found" is remembered for a week.
+#    Cover Art Archive, YouTube video thumbnails, and Spotify (needs your own
+#    free API key). Covers are cached in ~/.cache/homemenu/covers; "not found"
+#    is remembered for a week.
 COVER_DIR = os.path.join(CACHE_DIR, "covers")
 COVER_SOURCES = (("apple", "Apple Music"), ("deezer", "Deezer"), ("musicbrainz", "MusicBrainz"),
-                 ("spotify", "Spotify"))
+                 ("youtube", "YouTube"), ("spotify", "Spotify"))
 COVER_RETRY_S = 7 * 24 * 3600
 USER_AGENT = "HomeMenu/1.0 (personal Raspberry Pi music player)"
 _cover_lock = threading.Lock()                 # the cache index is shared by worker threads
@@ -1954,8 +1956,60 @@ def _cover_spotify(artist, album, title, creds):
     return None
 
 
+def _cover_youtube(artist, album, title, creds):
+    """YouTube has no album-art API: search its public results page, keep videos
+    whose title really matches, and return the video thumbnail as the cover."""
+    q = "%s %s" % (_q(artist), _q(album or title))
+    body = _http("https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": q}),
+                 headers={"Accept": "text/html"})
+    if not body:
+        return None
+    text = body.decode("utf-8", "replace")
+    idx = text.find("ytInitialData")
+    if idx < 0:
+        return None                                        # not a results page
+    try:
+        tree, _ = json.JSONDecoder().raw_decode(text, text.find("{", idx))
+    except ValueError:
+        return None
+    found, artist_n = {}, _norm(artist)
+
+    def walk(node):                                        # any node with a videoId + title
+        if isinstance(node, dict):
+            vid = node.get("videoId")
+            if isinstance(vid, str) and re.fullmatch(r"[\w-]{11}", vid):
+                t = node.get("title")
+                name = ""
+                if isinstance(t, dict):
+                    if isinstance(t.get("content"), str):
+                        name = t["content"]
+                    elif isinstance(t.get("simpleText"), str):
+                        name = t["simpleText"]
+                    elif isinstance(t.get("runs"), list):
+                        name = "".join(r.get("text", "") for r in t["runs"] if isinstance(r, dict))
+                prev = found.get(vid)
+                if prev is None or (not prev and name):     # keep the titled copy
+                    found[vid] = name
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(tree)
+    for vid, vtitle in found.items():
+        if not _same(album or title, vtitle):
+            continue
+        if artist_n and artist_n not in _norm(vtitle):
+            continue
+        for suffix in ("maxresdefault", "hqdefault", "sddefault"):
+            img = _http("https://i.ytimg.com/vi/%s/%s.jpg" % (vid, suffix))
+            if img is not None and _is_image(img):
+                return img
+    return None
+
+
 COVER_FETCHERS = {"apple": _cover_apple, "deezer": _cover_deezer, "musicbrainz": _cover_musicbrainz,
-                  "spotify": _cover_spotify}
+                  "youtube": _cover_youtube, "spotify": _cover_spotify}
 
 
 def _is_image(data):
@@ -10625,7 +10679,7 @@ class Launcher:
         self.cover_fetch = self.settings.get("cover_fetch") is not False
         srcs = self.settings.get("cover_sources")
         known = [k for k, _ in COVER_SOURCES]
-        self.cover_sources = [x for x in srcs if x in known] if isinstance(srcs, list) else ["apple", "deezer", "musicbrainz"]
+        self.cover_sources = [x for x in srcs if x in known] if isinstance(srcs, list) else ["apple", "deezer", "musicbrainz", "youtube"]
         self.bg_done = queue.Queue()                # answers from run_bg() jobs
         self._bg_n, self._bg_jobs, self._bg_results = 0, {}, {}     # (run_bg: held by the main thread)
         self.tetris = None
